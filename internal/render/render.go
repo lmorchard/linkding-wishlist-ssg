@@ -402,11 +402,17 @@ type cardView struct {
 	Description string
 	UserNotes   string
 	Priority    *int
+	AddedDate   string
 	Unavailable bool
 	Archived    bool
 }
 
 func cardFor(item model.Item, storePaths map[string]string, base string) cardView {
+	addedStr := ""
+	if !item.AddedAt.IsZero() {
+		addedStr = item.AddedAt.Format("Jan 2, 2006")
+	}
+
 	card := cardView{
 		Title:       item.DisplayTitle(),
 		URL:         item.URL,
@@ -416,6 +422,7 @@ func cardFor(item model.Item, storePaths map[string]string, base string) cardVie
 		Description: item.Description,
 		UserNotes:   item.UserNotes(),
 		Priority:    item.Overrides.Priority,
+		AddedDate:   addedStr,
 		Unavailable: item.Unavailable,
 		Archived:    item.Archived,
 	}
