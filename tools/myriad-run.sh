@@ -36,4 +36,10 @@ echo "=== Wishlist run started: $(date -u '+%Y-%m-%dT%H:%M:%SZ') ==="
   --cache-thumbs \
   --out ./dist
 
+# 4. Publish static distribution to aerostat02
+rsync -rltvz --omit-dir-times --delete \
+  -e "ssh -i /home/lmorchard/.ssh/id_wishlist -o StrictHostKeyChecking=no" \
+  ./dist/ \
+  webdeploy@aerostat02.lmorchard.com:
+
 echo "=== Wishlist run finished: $(date -u '+%Y-%m-%dT%H:%M:%SZ') ==="

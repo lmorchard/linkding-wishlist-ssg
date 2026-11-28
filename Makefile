@@ -47,6 +47,6 @@ deploy-bin: build-linux
 	rsync -avz ./data/ $(DEPLOY_HOST):$(DEPLOY_DIR)/data/
 
 deploy-site:
-	ssh $(DEPLOY_HOST) "cd $(DEPLOY_DIR) && ./$(BIN) build --store ./wishlist.db --cache-thumbs --out ./dist"
+	ssh $(DEPLOY_HOST) "cd $(DEPLOY_DIR) && ./$(BIN) build --store ./wishlist.db --cache-thumbs --out ./dist && rsync -rltvz --omit-dir-times --delete -e 'ssh -i /home/lmorchard/.ssh/id_wishlist -o StrictHostKeyChecking=no' ./dist/ webdeploy@aerostat02.lmorchard.com:"
 
 deploy: deploy-bin deploy-site
