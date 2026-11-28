@@ -948,3 +948,32 @@ func TestBuildWithCacheThumbs(t *testing.T) {
 		t.Errorf("index.html missing local thumb reference /thumbs/%s:\n%s", files[0].Name(), indexHTML)
 	}
 }
+
+func TestBuildSiteTitleConfigurable(t *testing.T) {
+	server, _ := startFixtureServer(t)
+	app, _, stderr := newTestApp(server.URL)
+	outDir := filepath.Join(t.TempDir(), "site")
+
+	// Custom site title via flag
+	if exit := runBuild(t, app, "--out", outDir, "--site-title", "Les's Ultimate Catalog"); exit != 0 {
+		t.Fatalf("exit = %d, stderr:\n%s", exit, stderr.String())
+	}
+
+	index, err := os.ReadFile(filepath.Join(outDir, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	indexStr := string(index)
+	if !strings.Contains(indexStr, "Les&#39;s Ultimate Catalog") && !strings.Contains(indexStr, "Les's Ultimate Catalog") {
+		t.Fatalf("index missing custom site title:\n%s", indexStr)
+	}
+
+	// Sub-page title format
+	storePage, err := os.ReadFile(filepath.Join(outDir, "store/sevensisterspdx.com/index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(storePage), "Seven Sisters — Les&#39;s Ultimate Catalog") && !strings.Contains(string(storePage), "Seven Sisters — Les's Ultimate Catalog") {
+		t.Fatalf("store page missing formatted site title:\n%s", string(storePage))
+	}
+}

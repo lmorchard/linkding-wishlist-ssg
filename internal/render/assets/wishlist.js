@@ -26,6 +26,45 @@
   let currentPage = 1;
   const pageSize = 50;
 
+  // Read URL parameters on startup to restore view state
+  function readParamsFromURL() {
+    const rawSearch = window.location.search || (window.location.hash.includes('?') ? window.location.hash.slice(window.location.hash.indexOf('?')) : '');
+    const params = new URLSearchParams(rawSearch);
+    if (params.has('q')) query = params.get('q').trim();
+    if (params.has('sort')) sortBy = params.get('sort');
+    if (params.has('stock')) filterStock = params.get('stock');
+    if (params.has('price')) filterPrice = params.get('price');
+    if (params.has('priority')) filterPriority = params.get('priority');
+    if (params.has('year')) filterYear = params.get('year');
+    if (params.has('tag')) selectedTag = params.get('tag');
+    if (params.has('view')) {
+      const v = params.get('view');
+      if (v === 'table' || v === 'grid') currentView = v;
+    }
+    if (params.has('page')) {
+      const p = parseInt(params.get('page'), 10);
+      if (!isNaN(p) && p > 0) currentPage = p;
+    }
+  }
+  readParamsFromURL();
+
+  function syncParamsToURL() {
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (sortBy !== 'default') params.set('sort', sortBy);
+    if (filterStock !== 'all') params.set('stock', filterStock);
+    if (filterPrice !== 'all') params.set('price', filterPrice);
+    if (filterPriority !== 'all') params.set('priority', filterPriority);
+    if (filterYear !== 'all') params.set('year', filterYear);
+    if (selectedTag) params.set('tag', selectedTag);
+    if (currentView !== 'table') params.set('view', currentView);
+    if (currentPage > 1) params.set('page', currentPage.toString());
+
+    const qs = params.toString();
+    const newURL = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+    window.history.replaceState(null, '', newURL);
+  }
+
   // Extract available years sorted descending
   const yearsSet = new Set();
   items.forEach(item => {
@@ -59,41 +98,41 @@
   toolbar.className = 'wishlist-toolbar';
   toolbar.innerHTML = `
     <div class="toolbar-search">
-      <input type="search" id="wishlist-search" placeholder="Search items, notes, stores, tags..." aria-label="Search wishlist">
+      <input type="search" id="wishlist-search" placeholder="Search items, notes, stores, tags..." aria-label="Search wishlist" value="${escapeHTML(query)}">
     </div>
     <div class="toolbar-filters">
       <select id="wishlist-sort" aria-label="Sort by">
-        <option value="default">Sort: Priority &amp; Newest</option>
-        <option value="added-desc">Date Added: Newest First</option>
-        <option value="added-asc">Date Added: Oldest First</option>
-        <option value="price-asc">Price: Low to High</option>
-        <option value="price-desc">Price: High to Low</option>
-        <option value="title">Title: A to Z</option>
-        <option value="store">Store</option>
+        <option value="default" ${sortBy === 'default' ? 'selected' : ''}>Sort: Priority &amp; Newest</option>
+        <option value="added-desc" ${sortBy === 'added-desc' ? 'selected' : ''}>Date Added: Newest First</option>
+        <option value="added-asc" ${sortBy === 'added-asc' ? 'selected' : ''}>Date Added: Oldest First</option>
+        <option value="price-asc" ${sortBy === 'price-asc' ? 'selected' : ''}>Price: Low to High</option>
+        <option value="price-desc" ${sortBy === 'price-desc' ? 'selected' : ''}>Price: High to Low</option>
+        <option value="title" ${sortBy === 'title' ? 'selected' : ''}>Title: A to Z</option>
+        <option value="store" ${sortBy === 'store' ? 'selected' : ''}>Store</option>
       </select>
       <select id="wishlist-priority" aria-label="Filter priority">
-        <option value="all">All Priorities</option>
-        <option value="top">Top Wants (P0–P1)</option>
-        <option value="p0">P0 Only</option>
-        <option value="p1">P1 Only</option>
-        <option value="p2">P2 Only</option>
+        <option value="all" ${filterPriority === 'all' ? 'selected' : ''}>All Priorities</option>
+        <option value="top" ${filterPriority === 'top' ? 'selected' : ''}>Top Wants (P0–P1)</option>
+        <option value="p0" ${filterPriority === 'p0' ? 'selected' : ''}>P0 Only</option>
+        <option value="p1" ${filterPriority === 'p1' ? 'selected' : ''}>P1 Only</option>
+        <option value="p2" ${filterPriority === 'p2' ? 'selected' : ''}>P2 Only</option>
       </select>
       <select id="wishlist-stock" aria-label="Filter availability">
-        <option value="all">All Statuses</option>
-        <option value="instock">In Stock Only</option>
-        <option value="unavailable">Unavailable Only</option>
+        <option value="all" ${filterStock === 'all' ? 'selected' : ''}>All Statuses</option>
+        <option value="instock" ${filterStock === 'instock' ? 'selected' : ''}>In Stock Only</option>
+        <option value="unavailable" ${filterStock === 'unavailable' ? 'selected' : ''}>Unavailable Only</option>
       </select>
       <select id="wishlist-price" aria-label="Filter by price">
-        <option value="all">All Prices</option>
-        <option value="u25">Under $25</option>
-        <option value="25-50">$25 to $50</option>
-        <option value="50-100">$50 to $100</option>
-        <option value="o100">Over $100</option>
-        <option value="unpriced">Unpriced</option>
+        <option value="all" ${filterPrice === 'all' ? 'selected' : ''}>All Prices</option>
+        <option value="u25" ${filterPrice === 'u25' ? 'selected' : ''}>Under $25</option>
+        <option value="25-50" ${filterPrice === '25-50' ? 'selected' : ''}>$25 to $50</option>
+        <option value="50-100" ${filterPrice === '50-100' ? 'selected' : ''}>$50 to $100</option>
+        <option value="o100" ${filterPrice === 'o100' ? 'selected' : ''}>Over $100</option>
+        <option value="unpriced" ${filterPrice === 'unpriced' ? 'selected' : ''}>Unpriced</option>
       </select>
       <select id="wishlist-year" aria-label="Filter by year">
-        <option value="all">All Years</option>
-        ${sortedYears.map(yr => `<option value="${yr}">${yr}</option>`).join('')}
+        <option value="all" ${filterYear === 'all' ? 'selected' : ''}>All Years</option>
+        ${sortedYears.map(yr => `<option value="${yr}" ${filterYear === yr.toString() ? 'selected' : ''}>${yr}</option>`).join('')}
       </select>
       <div class="toolbar-view-toggle">
         <button type="button" id="toggle-table" class="${currentView === 'table' ? 'active' : ''}" title="Table View">☷ Table</button>
@@ -218,6 +257,9 @@
       filtered.sort((a, b) => a.store.localeCompare(b.store));
     }
 
+    // Keep URL search parameters in sync with current filter state
+    syncParamsToURL();
+
     if (filtered.length === 0) {
       content.innerHTML = `<p class="empty-notice">No wishlist items match your criteria.</p>`;
       return;
@@ -288,6 +330,11 @@
         ? `<span class="badge badge-priority badge-p${item.priority}">P${item.priority}</span>`
         : '';
 
+      const addedDateStr = item.added_at
+        ? new Date(item.added_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+        : '';
+      const dateMeta = addedDateStr ? `<div class="table-item-date">Added ${escapeHTML(addedDateStr)}</div>` : '';
+
       const notes = item.user_notes
         ? `<div class="table-item-notes"><span class="notes-icon">📝</span> ${escapeHTML(item.user_notes)}</div>`
         : '';
@@ -302,6 +349,7 @@
           <td class="col-title">
             <a class="item-title-link" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">${escapeHTML(item.title)}</a>
             ${priorityBadge}
+            ${dateMeta}
             ${notes}
             ${desc}
             <div class="table-mobile-meta">
@@ -362,6 +410,11 @@
         ? `<span class="badge badge-priority badge-p${item.priority}">P${item.priority}</span>`
         : '';
 
+      const dateStr = item.added_at
+        ? new Date(item.added_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+        : '';
+      const dateMeta = dateStr ? `<span class="card-date">· ${escapeHTML(dateStr)}</span>` : '';
+
       const notes = item.user_notes
         ? `<p class="card-notes"><span class="notes-icon">📝</span> ${escapeHTML(item.user_notes)}</p>`
         : '';
@@ -375,7 +428,7 @@
           ${img}
           <div class="grid-card-body">
             <h3 class="card-title"><a href="${escapeHTML(item.url)}" target="_blank" rel="noopener">${escapeHTML(item.title)}</a></h3>
-            <p class="card-store"><a href="${escapeHTML(item.store_href)}">${escapeHTML(item.store)}</a> ${status} ${priorityBadge}</p>
+            <p class="card-store"><a href="${escapeHTML(item.store_href)}">${escapeHTML(item.store)}</a> ${status} ${priorityBadge} ${dateMeta}</p>
             ${price}
             ${notes}
             ${desc}
@@ -502,6 +555,30 @@
       });
       render();
     }
+  });
+
+  // Handle browser back/forward navigation
+  window.addEventListener('popstate', () => {
+    readParamsFromURL();
+    // Update toolbar inputs to reflect restored parameters
+    const sInput = toolbar.querySelector('#wishlist-search');
+    if (sInput) sInput.value = query;
+    const sSort = toolbar.querySelector('#wishlist-sort');
+    if (sSort) sSort.value = sortBy;
+    const sStock = toolbar.querySelector('#wishlist-stock');
+    if (sStock) sStock.value = filterStock;
+    const sPriority = toolbar.querySelector('#wishlist-priority');
+    if (sPriority) sPriority.value = filterPriority;
+    const sPrice = toolbar.querySelector('#wishlist-price');
+    if (sPrice) sPrice.value = filterPrice;
+    const sYear = toolbar.querySelector('#wishlist-year');
+    if (sYear) sYear.value = filterYear;
+    btnTable.classList.toggle('active', currentView === 'table');
+    btnGrid.classList.toggle('active', currentView === 'grid');
+    facetBar.querySelectorAll('.facet-chip').forEach(c => {
+      c.classList.toggle('active', (c.getAttribute('data-tag') || '') === selectedTag);
+    });
+    render();
   });
 
   // Initial render

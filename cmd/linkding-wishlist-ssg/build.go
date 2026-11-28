@@ -88,6 +88,9 @@ the two are independent so a scrape failure cannot stop the site from rendering.
 Flags:
   --out string             output directory (default "./build")
   --tag string             root selector tag (default "wishlist")
+  --site-title string      site header and title (default "Wishlist")
+  --pages-dir string       directory containing local markdown pages (e.g. data/pages)
+  --header-links string    comma-separated Label=URL pairs to display in site header
   --base-url string        prefix for absolute links (default "/")
   --include-archived       include archived bookmarks (debugging only)
   --lint-format string     lint report format: text or json (default "text")
@@ -130,6 +133,9 @@ Environment:
     --thumbs-dir           ->  LINKDING_WISHLIST_THUMBS_DIR
     --out                  ->  LINKDING_WISHLIST_OUT
     --tag                  ->  LINKDING_WISHLIST_TAG
+    --site-title           ->  LINKDING_WISHLIST_SITE_TITLE
+    --pages-dir            ->  LINKDING_WISHLIST_PAGES_DIR
+    --header-links         ->  LINKDING_WISHLIST_HEADER_LINKS
     --base-url             ->  LINKDING_WISHLIST_BASE_URL
     --include-archived     ->  LINKDING_WISHLIST_INCLUDE_ARCHIVED
     --lint-format          ->  LINKDING_WISHLIST_LINT_FORMAT

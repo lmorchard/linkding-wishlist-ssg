@@ -805,3 +805,15 @@ h2 a {
   padding: 0.15rem 0.35rem;
   border-radius: 0.25rem;
 }
+
+/* --- Added Date Metadata --- */
+.card-date,
+.table-item-date {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.table-item-date {
+  margin-top: 0.2rem;
+}
