@@ -18,14 +18,14 @@ echo "=== Wishlist run started: $(date -u '+%Y-%m-%dT%H:%M:%SZ') ==="
 
 # 1. Incremental Amazon wishlist sync -> Linkding bookmarks
 ./linkding-wishlist-ssg sync-amazon \
-  --cdp-url http://127.0.0.1:9222 \
+  --cdp-url http://mandelbrot3:9222 \
   --max-pages 3
 
 # 2. Scrape live prices/stock into SQLite store
 # Timebox is 15 minutes, leaving clean headroom before the next hourly cycle
 ./linkding-wishlist-ssg scrape \
   --store ./wishlist.db \
-  --cdp-url http://127.0.0.1:9222 \
+  --cdp-url http://mandelbrot3:9222 \
   --timebox 15m \
   --careful-cap 3 \
   --normal-cap 50
