@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	design "github.com/lmorchard/outpost-design"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/model"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/pages"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/siteconfig"
@@ -33,7 +34,14 @@ type Options struct {
 // Site renders every page and returns files keyed by slash-separated relative
 // path. Nothing touches disk until the caller decides the build succeeded.
 func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
-	tmpl, err := template.New("site").ParseFS(assetsFS, "assets/*.html")
+	tmpl, err := template.New("site").Funcs(template.FuncMap{
+		"designCSS": func() template.CSS {
+			return design.CSS()
+		},
+		"designMazeJS": func() template.JS {
+			return design.MazeJS()
+		},
+	}).ParseFS(assetsFS, "assets/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parsing templates: %w", err)
 	}

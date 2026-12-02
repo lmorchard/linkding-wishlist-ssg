@@ -4,10 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+{{designCSS}}
+</style>
 <link rel="stylesheet" href="{{.CSSHref}}">
 {{if .JSHref}}<script defer src="{{.JSHref}}"></script>
 {{end}}</head>
 <body>
+<div class="sheet">
 <header class="site-header">
 <div class="site-header-inner">
 <a class="site-title" href="{{.HomeHref}}">{{.SiteTitle}}</a>
@@ -34,9 +41,13 @@
 {{define "footer"}}</main>
 <footer class="site-footer">
 <div class="site-footer-inner">
-<p>Generated from Linkding bookmarks tagged <code>{{.Tag}}</code> &middot; Built with <a href="https://github.com/lmorchard/linkding-wishlist-ssg" target="_blank" rel="noopener">linkding-wishlist-ssg</a></p>
+<p>Generated from Linkding bookmarks tagged <code>{{.Tag}}</code> &middot; Built with <a href="https://github.com/lmorchard/linkding-wishlist-ssg" target="_blank" rel="noopener">linkding-wishlist-ssg</a> &middot; Part of the <a href="https://lmorchard.com/">lmorchard.com</a> outpost network</p>
 </div>
 </footer>
+</div>
+<script type="module">
+{{designMazeJS}}
+</script>
 </body>
 </html>
 {{end}}

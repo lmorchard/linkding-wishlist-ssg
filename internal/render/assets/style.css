@@ -1,22 +1,15 @@
 :root {
-  color-scheme: light dark;
-  --bg: #fbfaf7;
-  --fg: #1d1d1b;
-  --muted: #68645d;
-  --border: #d9d4ca;
-  --accent: #8a4b2a;
-  --card: #ffffff;
-}
+  /* wishlist.lmorchard.com identifier: yellow */
+  --theme-accent: var(--hue-yellow);
+  --theme-accent-hover: #ff79c6;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171614;
-    --fg: #ece8e0;
-    --muted: #a8a197;
-    --border: #3b3833;
-    --accent: #d99a6c;
-    --card: #201e1b;
-  }
+  /* Map legacy variables to outpost-design tokens */
+  --bg: var(--theme-bg);
+  --fg: var(--theme-text);
+  --muted: var(--theme-text-muted);
+  --border: var(--theme-border);
+  --accent: var(--theme-accent);
+  --card: var(--theme-card-bg);
 }
 
 * {
@@ -25,35 +18,41 @@
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 a {
   color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+a:hover {
+  color: var(--theme-accent-hover);
+  text-decoration-color: var(--theme-accent-hover);
 }
 
 .site-header {
   border-bottom: 1px solid var(--border);
-  padding: 1rem 1.25rem;
+  padding: 1.25rem 0;
+  margin-bottom: 2rem;
 }
 
 .site-header-inner {
-  margin: 0 auto;
-  max-width: 68rem;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
 .site-title {
   color: var(--fg);
-  font-size: 1.25rem;
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
@@ -62,24 +61,25 @@ a {
   gap: 1.25rem;
   align-items: center;
   flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
 .site-nav a {
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 550;
-  transition: color 0.15s ease;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 2px;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .site-nav a:hover {
   color: var(--accent);
+  border-color: var(--accent);
 }
 
 main {
-  margin: 0 auto;
-  max-width: 68rem;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 0 0 3rem;
 }
 
 h1 {
@@ -115,8 +115,14 @@ h2 a {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 1rem;
+  border-radius: 6px;
+  padding: 1.25rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.card:hover {
+  border-color: var(--theme-accent);
+  background: var(--theme-card-hover-bg);
 }
 
 .card-title {
@@ -126,6 +132,13 @@ h2 a {
 
 .card-title a {
   color: var(--fg);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.card-title a:hover {
+  color: var(--theme-accent-hover);
+  text-decoration: underline;
 }
 
 .card-store,
@@ -139,6 +152,7 @@ h2 a {
 
 .card-price {
   color: var(--fg);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -162,13 +176,13 @@ h2 a {
 .site-footer {
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.85rem;
-  padding: 1.5rem 1.25rem 2.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1.5rem 0 2rem;
+  text-align: center;
 }
 
 .site-footer-inner {
-  margin: 0 auto;
-  max-width: 68rem;
 }
 
 .site-footer p {
@@ -536,7 +550,7 @@ h2 a {
 .grid-card-thumb {
   width: 100%;
   height: 180px;
-  background: #ffffff;
+  background: var(--theme-surface-well);
   border-bottom: 1px solid var(--border);
   margin: -1rem -1rem 0.75rem;
   border-top-left-radius: 0.5rem;

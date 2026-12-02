@@ -115,6 +115,17 @@ func TestSiteRendersPages(t *testing.T) {
 	if !strings.Contains(index, "archived") {
 		t.Fatalf("archived item has no marker:\n%s", index)
 	}
+
+	for _, want := range []string{
+		`class="sheet"`,
+		`--theme-bg`,
+		`MazeBackground`,
+		`family=Bitter`,
+	} {
+		if !strings.Contains(index, want) {
+			t.Fatalf("index missing outpost design artifact %q:\n%s", want, index)
+		}
+	}
 }
 
 func TestSiteAppliesBaseURL(t *testing.T) {
