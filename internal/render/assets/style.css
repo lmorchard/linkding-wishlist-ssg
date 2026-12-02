@@ -12,6 +12,11 @@
   --card: var(--theme-card-bg);
 }
 
+/* Layout override: tabular wishlist needs ~1100px measure (~34% wider than standard 820px prose sheet) */
+.sheet {
+  max-width: 1100px;
+}
+
 * {
   box-sizing: border-box;
 }
