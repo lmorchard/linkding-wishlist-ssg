@@ -6,6 +6,8 @@ github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aN
 github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=
 github.com/lmorchard/outpost-design v0.1.0 h1:pkLeeK8OYMROyqAzerPYa1o7FlK5GrWhhQzdJ5/RdN4=
 github.com/lmorchard/outpost-design v0.1.0/go.mod h1:HRjPbIJBPIbZEQLKDEY44pOHg7JmafNKG4C4JfBWXZ4=
+github.com/lmorchard/outpost-design v0.2.0 h1:h4iQgb7vjApElCW3eEoDvWwJYHQqAifzAMtCKZ28xKE=
+github.com/lmorchard/outpost-design v0.2.0/go.mod h1:HRjPbIJBPIbZEQLKDEY44pOHg7JmafNKG4C4JfBWXZ4=
 github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=

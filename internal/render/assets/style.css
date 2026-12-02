@@ -3,6 +3,9 @@
   --theme-accent: var(--hue-yellow);
   --theme-accent-hover: #ff79c6;
 
+  /* Measure override: tabular wishlist needs ~1100px */
+  --sheet-max-width: 1100px;
+
   /* Map legacy variables to outpost-design tokens */
   --bg: var(--theme-bg);
   --fg: var(--theme-text);
