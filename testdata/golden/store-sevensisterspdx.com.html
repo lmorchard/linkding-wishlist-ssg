@@ -7,6 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="shortcut icon" href="https://www.gravatar.com/avatar/b45c48fc9e05922e2f368a9d7d7d8de1?s=16" />
+<link rel="icon" type="image/png" sizes="32x32" href="https://www.gravatar.com/avatar/b45c48fc9e05922e2f368a9d7d7d8de1?s=32" />
+<link rel="icon" type="image/png" sizes="192x192" href="https://www.gravatar.com/avatar/b45c48fc9e05922e2f368a9d7d7d8de1?s=192" />
+<link rel="apple-touch-icon" href="https://www.gravatar.com/avatar/b45c48fc9e05922e2f368a9d7d7d8de1?s=180" />
 <style>
     :root {
       /* Base neutral dark obsidian */
@@ -880,6 +884,65 @@
       flex-wrap: wrap;
     }
 
+    /* Option A: Mini-Masthead Branding Lockup */
+    .site-branding {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .site-avatar-link {
+      display: flex;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+
+    .site-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 4px;
+      border: 1px solid var(--theme-border);
+      background: var(--theme-surface-well);
+      object-fit: cover;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .site-avatar-link:hover .site-avatar {
+      border-color: var(--theme-accent);
+      transform: scale(1.05);
+    }
+
+    .site-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.15;
+    }
+
+    .site-title-group .site-title,
+    .site-title-group header.site h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .site-network-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--theme-text-faint);
+      letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+
+    .site-network-label a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .site-network-label a:hover {
+      color: var(--theme-accent);
+      text-decoration: underline;
+    }
+
     .site-title,
     header.site h1 {
       font-family: var(--font-serif);
@@ -1099,7 +1162,15 @@
 <body>
 <div class="sheet">
 <header class="site-header">
-<a class="site-title" href="/"><span class="site-glyph">🎁</span> Wishlist</a>
+<div class="site-branding">
+  <a href="https://lmorchard.com/" class="site-avatar-link" title="Les Orchard (lmorchard.com)">
+    <img class="site-avatar" src="https://www.gravatar.com/avatar/b45c48fc9e05922e2f368a9d7d7d8de1?s=80" alt="Les Orchard" width="38" height="38" />
+  </a>
+  <div class="site-title-group">
+    <a class="site-title" href="/"><span class="site-glyph">🎁</span> Wishlist</a>
+    <span class="site-network-label"><a href="https://lmorchard.com/">Les Orchard</a> · Outpost Network</span>
+  </div>
+</div>
 <nav class="site-nav">
 <details class="outpost-menu" data-pagefind-ignore>
   <summary class="outpost-menu-button" title="L.M. Orchard Outpost Network">

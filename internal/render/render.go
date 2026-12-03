@@ -44,6 +44,12 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 		"outpostNav": func() template.HTML {
 			return design.OutpostNav("wishlist")
 		},
+		"siteBranding": func(slug, title, homeHref string) template.HTML {
+			return design.SiteBranding(slug, title, homeHref)
+		},
+		"favicon": func() template.HTML {
+			return design.FaviconHTML()
+		},
 	}).ParseFS(assetsFS, "assets/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parsing templates: %w", err)
