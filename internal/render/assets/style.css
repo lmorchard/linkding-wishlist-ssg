@@ -41,12 +41,6 @@ a:hover {
   text-decoration-color: var(--theme-accent-hover);
 }
 
-.site-header {
-  border-bottom: 1px solid var(--border);
-  padding: 1.25rem 0;
-  margin-bottom: 2rem;
-}
-
 .site-header-inner {
   display: flex;
   justify-content: space-between;

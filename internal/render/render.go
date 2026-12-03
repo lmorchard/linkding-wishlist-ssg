@@ -41,6 +41,9 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 		"designMazeJS": func() template.JS {
 			return design.MazeJS()
 		},
+		"outpostNav": func() template.HTML {
+			return design.OutpostNav("wishlist")
+		},
 	}).ParseFS(assetsFS, "assets/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parsing templates: %w", err)

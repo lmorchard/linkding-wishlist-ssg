@@ -17,10 +17,10 @@
 <div class="sheet">
 <header class="site-header">
 <div class="site-header-inner">
-<a class="site-title" href="{{.HomeHref}}">{{.SiteTitle}}</a>
-{{if .HeaderLinks}}<nav class="site-nav">
-{{range .HeaderLinks}}<a href="{{.Href}}">{{.Label}}</a>
-{{end}}</nav>{{end}}
+<a class="site-title" href="{{.HomeHref}}"><span class="site-glyph">🎁</span> {{.SiteTitle}}</a>
+<nav class="site-nav">
+{{if .HeaderLinks}}{{range .HeaderLinks}}<a href="{{.Href}}">{{.Label}}</a>
+{{end}}{{end}}{{outpostNav}}</nav>
 </div>
 </header>
 <main>
