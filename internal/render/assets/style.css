@@ -47,6 +47,7 @@ a:hover {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 1rem;
+  width: 100%;
 }
 
 .site-title {
