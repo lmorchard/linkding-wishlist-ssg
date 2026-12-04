@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -421,9 +420,13 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 	}
 	files["manifest.json"] = manifestBuf.Bytes()
 
-	// If thumbs were cached into <outDir>/thumbs, copy them into the files map
-	// so writeFiles doesn't blow them away when recreating outDir.
-	if targetThumbsDir != "" {
+	// Thumbnails cached in <outDir>/thumbs are already where they belong, so
+	// writeFiles keeps them rather than reading them back in. A --thumbs-dir
+	// elsewhere is copied into the output.
+	var keep []string
+	if targetThumbsDir != "" && sameDir(targetThumbsDir, filepath.Join(outDir, "thumbs")) {
+		keep = append(keep, "thumbs/")
+	} else if targetThumbsDir != "" {
 		if entries, rerr := os.ReadDir(targetThumbsDir); rerr == nil {
 			for _, e := range entries {
 				if e.IsDir() {
@@ -437,10 +440,13 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 		}
 	}
 
-	if err := writeFiles(outDir, files); err != nil {
+	stats, err := writeFiles(outDir, files, keep...)
+	if err != nil {
 		fmt.Fprintf(a.stderr, "error: writing output: %v\n", err)
 		return 1
 	}
+	fmt.Fprintf(a.stdout, "output: %d file(s) written, %d unchanged, %d removed\n",
+		stats.written, stats.unchanged, stats.removed)
 
 	if !noLint {
 		if lintFormat == "json" {
@@ -514,33 +520,12 @@ func splitTags(raw string) []string {
 	return tags
 }
 
-func writeFiles(outDir string, files map[string][]byte) error {
-	if err := ensureSafeOutputDir(outDir); err != nil {
-		return err
-	}
-	if err := os.RemoveAll(outDir); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return err
-	}
-
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	for _, name := range names {
-		path := filepath.Join(outDir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, files[name], 0o644); err != nil {
-			return err
-		}
-	}
-	return nil
+// sameDir reports whether two paths name the same directory, once made
+// absolute and cleaned.
+func sameDir(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	return errA == nil && errB == nil && absA == absB
 }
 
 func ensureSafeOutputDir(outDir string) error {

@@ -25,7 +25,11 @@ make build
 ./linkding-wishlist-ssg build --out ./build
 ```
 
-The output directory is created if absent and wiped if present. It contains:
+The output directory is created if absent. On later builds it is brought in
+line with what was rendered: files that no longer belong are removed, and only
+files whose content changed are written. Unchanged files keep their
+modification time, so `rsync -t` uploads just what changed. Cached thumbnails in
+`<out>/thumbs/` stay where they are. It contains:
 
 ```
 index.html
