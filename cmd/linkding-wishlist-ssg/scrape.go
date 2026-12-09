@@ -91,6 +91,9 @@ Flags:
 		cdpURL:     resolve.String("cdp-url"),
 		dryRun:     resolve.Bool("dry-run"),
 	}
+	if strings.TrimSpace(opts.cdpURL) == "" {
+		opts.cdpURL = strings.TrimSpace(a.envValue(envFile, "CDP_URL"))
+	}
 	if opts.normalCap < 0 || opts.carefulCap < 0 {
 		fmt.Fprintln(a.stderr, "error: caps must not be negative")
 		return 1

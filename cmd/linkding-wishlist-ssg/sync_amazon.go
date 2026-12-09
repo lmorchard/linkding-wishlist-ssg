@@ -54,6 +54,9 @@ func (a *application) runSyncAmazon(ctx context.Context, args []string) int {
 
 	listID := strings.TrimSpace(resolve.String("list-id"))
 	cdpURL := strings.TrimSpace(resolve.String("cdp-url"))
+	if cdpURL == "" {
+		cdpURL = strings.TrimSpace(a.envValue(envFile, "CDP_URL"))
+	}
 	rootTag := strings.TrimSpace(resolve.String("tag"))
 	dryRun := resolve.Bool("dry-run")
 	maxPages := resolve.Int("max-pages")

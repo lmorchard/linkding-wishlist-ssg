@@ -166,3 +166,20 @@ goldens after intentional output changes:
 ```sh
 go test ./cmd/linkding-wishlist-ssg -run TestGolden -update
 ```
+
+## Container Usage (One-Shot)
+
+The container image defaults to running one `sync-amazon` (when `CDP_URL` is set and `SYNC_AMAZON=true`) → `scrape` → `build` cycle (`sync`) and exiting, storing `wishlist.db` under `/data` and writing the static site into `/out`:
+
+```sh
+docker build -t linkding-wishlist-ssg .
+docker run --rm \
+  -e LINKDING_URL=http://linkding:9090 \
+  -e LINKDING_TOKEN=... \
+  -e CDP_URL=http://myriad-docker:9222 \
+  -v /path/to/data:/data \
+  -v /path/to/out:/out \
+  linkding-wishlist-ssg
+```
+
+For standalone scheduled use outside an orchestrator, drive the one-shot container from host cron (e.g. `45 * * * * docker run --rm ... linkding-wishlist-ssg`). You can also invoke any subcommand directly (`build`, `scrape`, `sync-amazon`, `serve`).

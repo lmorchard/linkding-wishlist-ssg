@@ -1,0 +1,9 @@
+.git
+.env
+linkding-wishlist-ssg
+linkding-wishlist-ssg-*
+build/
+dist/
+site-preview/
+*.db
+data/
