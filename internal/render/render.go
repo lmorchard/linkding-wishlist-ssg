@@ -1,5 +1,11 @@
 // Package render turns a derived dataset into static HTML and CSS, embedded in
-// the binary. No JavaScript is emitted.
+// the binary.
+//
+// The site is a client-rendered JSON data explorer: the front page carries the
+// full item set in a #wishlist-data block and assets/wishlist.js renders it
+// into #wishlist-app. The server-rendered cards under #wishlist-app are the
+// no-JavaScript fallback, and the front page is the only page built from item
+// data.
 package render
 
 import (
@@ -13,10 +19,10 @@ import (
 	"strings"
 	"time"
 
-	design "github.com/lmorchard/outpost-design"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/model"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/pages"
 	"github.com/lmorchard/linkding-wishlist-ssg/internal/siteconfig"
+	design "github.com/lmorchard/outpost-design"
 )
 
 //go:embed assets
@@ -66,20 +72,15 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 	}
 
 	itemsByID := make(map[string]model.Item, len(dataset.Items))
-	storePaths := make(map[string]string, len(dataset.Stores))
-	for _, store := range dataset.Stores {
-		storePaths[store.Key] = store.Path
-	}
 	for _, item := range dataset.Items {
 		itemsByID[item.ID] = item
 	}
 
-	files := make(map[string][]byte, 2+len(dataset.Stores)+len(dataset.Facets)+1)
+	files := make(map[string][]byte, 2+len(dataset.Facets)+1)
 	files["assets/style.css"] = css
 	files["assets/wishlist.js"] = js
 
 	base := opts.BaseURL
-	archives := buildArchives(dataset.Items)
 
 	siteTitle := opts.Config.SiteTitle
 	if siteTitle == "" {
@@ -107,8 +108,9 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 
 	pinned, stream := splitPinned(dataset.Items, opts.Config.PinnedTag)
 	// Unavailable items are held out of the front-page stream so the main view
-	// stays a live list. They still appear on store, tag, and archive pages,
-	// which are the complete record — bury, do not delete.
+	// stays a live list. They still reach the explorer, which carries every
+	// item in #wishlist-data and filters on availability client-side — bury,
+	// do not delete.
 	stream = availableOnly(stream)
 	stream = withinWindow(stream, opts.Config.WindowStart(opts.Now))
 
@@ -119,14 +121,11 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 		CSSHref:     joinBase(base, "/assets/style.css"),
 		JSHref:      joinBase(base, "/assets/wishlist.js"),
 		HomeHref:    joinBase(base, "/"),
-		StoresHref:  joinBase(base, "/stores/"),
 		Tag:         opts.Tag,
 		HeaderLinks: headerLinks,
-		PinnedDays:  buildDays(pinned, storePaths, base, opts.Config.CollapseThreshold),
-		Days:        buildDays(stream, storePaths, base, opts.Config.CollapseThreshold),
+		PinnedDays:  buildDays(pinned, base, opts.Config.CollapseThreshold),
+		Days:        buildDays(stream, base, opts.Config.CollapseThreshold),
 		PinnedTag:   opts.Config.PinnedTag,
-		TagsHref:    joinBase(base, "/tags/"),
-		ItemsJSON:   buildItemsJSON(append(pinned, stream...), storePaths, base),
 	}
 	for _, facet := range dataset.Facets {
 		view.Facets = append(view.Facets, facetLinkView{
@@ -134,53 +133,15 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 			Href: joinBase(base, facet.Path),
 		})
 	}
-	for _, year := range archives {
-		view.Years = append(view.Years, linkView{
-			Label: strconv.Itoa(year.Year),
-			Href:  joinBase(base, archiveYearPath(year.Year)),
-		})
-	}
 
 	// On index.html, feed ALL items into ItemsJSON so client-side explorer has full access
-	view.ItemsJSON = buildItemsJSON(dataset.Items, storePaths, base)
+	view.ItemsJSON = buildItemsJSON(dataset.Items, base)
 
 	indexHTML, err := execute(tmpl, "index", view)
 	if err != nil {
 		return nil, err
 	}
 	files["index.html"] = indexHTML
-
-	for _, store := range dataset.Stores {
-		storeView := pageView{
-			Title:       store.Label + " — " + siteTitle,
-			SiteTitle:   siteTitle,
-			Heading:     store.Label,
-			CSSHref:     joinBase(base, "/assets/style.css"),
-			HomeHref:    joinBase(base, "/"),
-			Tag:         opts.Tag,
-			HeaderLinks: headerLinks,
-		}
-		for _, id := range store.ItemIDs {
-			item, ok := itemsByID[id]
-			if !ok {
-				continue
-			}
-			storeView.Cards = append(storeView.Cards, cardFor(item, storePaths, base))
-		}
-		var storeItems []model.Item
-		for _, id := range store.ItemIDs {
-			if item, ok := itemsByID[id]; ok {
-				storeItems = append(storeItems, item)
-			}
-		}
-		storeView.ItemsJSON = buildItemsJSON(storeItems, storePaths, base)
-		storeView.JSHref = joinBase(base, "/assets/wishlist.js")
-		page, err := execute(tmpl, "store", storeView)
-		if err != nil {
-			return nil, err
-		}
-		files[fileForPath(store.Path, "/store/"+escapeSegment(store.Key)+"/")] = page
-	}
 
 	for _, facet := range dataset.Facets {
 		facetView := pageView{
@@ -197,139 +158,13 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 			if !ok {
 				continue
 			}
-			facetView.Cards = append(facetView.Cards, cardFor(item, storePaths, base))
+			facetView.Cards = append(facetView.Cards, cardFor(item, base))
 		}
-		var facetItems []model.Item
-		for _, id := range facet.ItemIDs {
-			if item, ok := itemsByID[id]; ok {
-				facetItems = append(facetItems, item)
-			}
-		}
-		facetView.ItemsJSON = buildItemsJSON(facetItems, storePaths, base)
-		facetView.JSHref = joinBase(base, "/assets/wishlist.js")
 		page, err := execute(tmpl, "facet", facetView)
 		if err != nil {
 			return nil, err
 		}
 		files[fileForPath(facet.Path, "/facet/"+escapeSegment(facet.Name)+"/")] = page
-	}
-
-	storesView := pageView{
-		Title:       "Stores — " + siteTitle,
-		SiteTitle:   siteTitle,
-		Heading:     "Stores",
-		CSSHref:     joinBase(base, "/assets/style.css"),
-		HomeHref:    joinBase(base, "/"),
-		Tag:         opts.Tag,
-		HeaderLinks: headerLinks,
-		Stores:      buildStoreLinks(dataset.Stores, base),
-	}
-	storesHTML, err := execute(tmpl, "stores", storesView)
-	if err != nil {
-		return nil, err
-	}
-	files["stores/index.html"] = storesHTML
-
-	// Tag pages cover the full history, never the index window: a tag is a way
-	// to browse everything matching it, so hiding old items would defeat it.
-	tags := buildTags(dataset.Items, opts.Config)
-	tagsIndexView := pageView{
-		Title:       "Tags — " + siteTitle,
-		SiteTitle:   siteTitle,
-		Heading:     "Tags",
-		CSSHref:     joinBase(base, "/assets/style.css"),
-		HomeHref:    joinBase(base, "/"),
-		StoresHref:  joinBase(base, "/stores/"),
-		Tag:         opts.Tag,
-		TagsHref:    joinBase(base, "/tags/"),
-		HeaderLinks: headerLinks,
-	}
-	for _, collection := range tags {
-		tagsIndexView.Tags = append(tagsIndexView.Tags, tagLinkView{
-			Name:       collection.Name,
-			Href:       joinBase(base, collection.Path),
-			Count:      len(collection.Items),
-			CountLabel: countLabel(len(collection.Items)),
-		})
-	}
-	tagsHTML, err := execute(tmpl, "tags", tagsIndexView)
-	if err != nil {
-		return nil, err
-	}
-	files["tags/index.html"] = tagsHTML
-
-	for _, collection := range tags {
-		tagView := pageView{
-			Title:       collection.Name + " — " + siteTitle,
-			SiteTitle:   siteTitle,
-			Heading:     collection.Name,
-			CSSHref:     joinBase(base, "/assets/style.css"),
-			JSHref:      joinBase(base, "/assets/wishlist.js"),
-			HomeHref:    joinBase(base, "/"),
-			Tag:         opts.Tag,
-			TagsHref:    joinBase(base, "/tags/"),
-			HeaderLinks: headerLinks,
-			Days:        buildDays(collection.Items, storePaths, base, opts.Config.CollapseThreshold),
-			ItemsJSON:   buildItemsJSON(collection.Items, storePaths, base),
-		}
-		page, err := execute(tmpl, "tag", tagView)
-		if err != nil {
-			return nil, err
-		}
-		files[fileForPath(collection.Path, collection.Path)] = page
-	}
-
-	for _, year := range archives {
-		yearView := pageView{
-			Title:       fmt.Sprintf("%d — %s", year.Year, siteTitle),
-			SiteTitle:   siteTitle,
-			Heading:     strconv.Itoa(year.Year),
-			CSSHref:     joinBase(base, "/assets/style.css"),
-			JSHref:      joinBase(base, "/assets/wishlist.js"),
-			HomeHref:    joinBase(base, "/"),
-			Tag:         opts.Tag,
-			HeaderLinks: headerLinks,
-		}
-		yearItems := make([]model.Item, 0)
-		for _, month := range year.Months {
-			yearView.Months = append(yearView.Months, linkView{
-				Label: monthLabel(month.Year, month.Month),
-				Href:  joinBase(base, archiveMonthPath(month.Year, month.Month)),
-			})
-			yearItems = append(yearItems, month.Items...)
-		}
-		yearView.Days = buildDays(yearItems, storePaths, base, opts.Config.CollapseThreshold)
-		yearView.ItemsJSON = buildItemsJSON(yearItems, storePaths, base)
-
-		yearPath := archiveYearPath(year.Year)
-		yearHTML, err := execute(tmpl, "archive", yearView)
-		if err != nil {
-			return nil, err
-		}
-		files[fileForPath(yearPath, yearPath)] = yearHTML
-
-		for _, month := range year.Months {
-			monthView := pageView{
-				Title:       fmt.Sprintf("%s — %s", monthLabel(month.Year, month.Month), siteTitle),
-				SiteTitle:   siteTitle,
-				Heading:     monthLabel(month.Year, month.Month),
-				CSSHref:     joinBase(base, "/assets/style.css"),
-				JSHref:      joinBase(base, "/assets/wishlist.js"),
-				HomeHref:    joinBase(base, "/"),
-				Tag:         opts.Tag,
-				YearHref:    joinBase(base, archiveYearPath(year.Year)),
-				YearLabel:   strconv.Itoa(year.Year),
-				HeaderLinks: headerLinks,
-				Days:        buildDays(month.Items, storePaths, base, opts.Config.CollapseThreshold),
-				ItemsJSON:   buildItemsJSON(month.Items, storePaths, base),
-			}
-			monthPath := archiveMonthPath(month.Year, month.Month)
-			monthHTML, err := execute(tmpl, "archive", monthView)
-			if err != nil {
-				return nil, err
-			}
-			files[fileForPath(monthPath, monthPath)] = monthHTML
-		}
 	}
 
 	// Render custom markdown pages (e.g. /colophon/, /about/)
@@ -371,16 +206,7 @@ type pageView struct {
 	Facets []facetLinkView
 	Cards  []cardView
 
-	Days     []dayView
-	Stores   []storeLinkView
-	Years    []linkView
-	Tags     []tagLinkView
-	TagsHref string
-	Months   []linkView
-
-	StoresHref string
-	YearHref   string
-	YearLabel  string
+	Days []dayView
 
 	ItemsJSON template.JS
 }
@@ -424,7 +250,7 @@ type cardView struct {
 	Archived    bool
 }
 
-func cardFor(item model.Item, storePaths map[string]string, base string) cardView {
+func cardFor(item model.Item, base string) cardView {
 	addedStr := ""
 	if !item.AddedAt.IsZero() {
 		addedStr = item.AddedAt.Format("Jan 2, 2006")
@@ -434,7 +260,7 @@ func cardFor(item model.Item, storePaths map[string]string, base string) cardVie
 		Title:       item.DisplayTitle(),
 		URL:         item.URL,
 		StoreLabel:  item.StoreLabel,
-		StoreHref:   joinBase(base, storePathFor(item, storePaths)),
+		StoreHref:   joinBase(base, storeHref),
 		ImageURL:    item.ImageURL,
 		Description: item.Description,
 		UserNotes:   item.UserNotes(),
@@ -548,7 +374,7 @@ func escapeSegment(segment string) string {
 	}
 }
 
-func buildItemsJSON(items []model.Item, storePaths map[string]string, base string) template.JS {
+func buildItemsJSON(items []model.Item, base string) template.JS {
 	views := make([]itemJSONView, 0, len(items))
 	for _, it := range items {
 		v := itemJSONView{
@@ -556,7 +382,7 @@ func buildItemsJSON(items []model.Item, storePaths map[string]string, base strin
 			Title:       it.DisplayTitle(),
 			URL:         it.URL,
 			Store:       it.StoreLabel,
-			StoreHref:   joinBase(base, storePathFor(it, storePaths)),
+			StoreHref:   joinBase(base, storeHref),
 			ImageURL:    it.ImageURL,
 			Description: it.Description,
 			UserNotes:   it.UserNotes(),

@@ -99,10 +99,10 @@ Front page and tag pages:
   --index-months int           front page reaches back this many months; 0 shows everything (default 12)
   --pinned-tag string          tag whose items float to the top of the front page
                                (default "wishlist:featured")
-  --tag-page-threshold int     minimum items for a tag page to exist; 0 builds every tag
+  --tag-page-threshold int     accepted and ignored; tag pages were retired
                                (default 3)
-  --exclude-tags string        comma-separated tags omitted from the tag index; a trailing
-                               :* matches a prefix (default "wishlist,amazon,imported:*")
+  --exclude-tags string        accepted and ignored; the tag index was retired
+                               (default "wishlist,amazon,imported:*")
   --collapse-threshold int     fold same-store runs of at least this many items behind
                                <details>; 0 keeps every run expanded (default 0)
   --cache-thumbs               download and cache remote thumbnails locally in <out>/thumbs/
@@ -177,9 +177,9 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 	fs.String("pinned-tag", siteconfig.DefaultPinnedTag,
 		"tag whose items float to the top of the front page")
 	fs.Int("tag-page-threshold", siteconfig.DefaultTagPageThreshold,
-		"minimum items for a tag page to exist; 0 builds pages for every tag")
+		"accepted and ignored; tag pages were retired")
 	fs.String("exclude-tags", strings.Join(siteconfig.DefaultExcludedTags, ","),
-		"comma-separated tags omitted from the tag index; trailing :* matches a prefix")
+		"accepted and ignored; the tag index was retired")
 	fs.Int("collapse-threshold", 0,
 		"fold same-store runs of at least this many items behind <details>; 0 keeps every run expanded")
 	fs.Bool("cache-thumbs", false,

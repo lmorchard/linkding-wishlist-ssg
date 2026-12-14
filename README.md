@@ -35,27 +35,29 @@ modification time, so `rsync -t` uploads just what changed. Cached thumbnails in
 index.html
 manifest.json
 assets/style.css
-stores/index.html
-archive/<year>/index.html
-archive/<year>/<month>/index.html
-store/<store-key>/index.html
+assets/wishlist.js
 facet/<facet-name>/index.html
 ```
 
-The front page is a chronological stream: items are ordered by `added_at`
-descending and grouped under a heading per day, newest first. Items tagged
-`wishlist:featured` render in their own block above the stream and are removed
-from it, so nothing appears twice.
+The front page is the site: a client-rendered data explorer. The server renders
+its cards into `#wishlist-app` as a no-JavaScript fallback, and the same build
+embeds the full item set in a `#wishlist-data` JSON block. `assets/wishlist.js`
+parses that block and replaces the fallback with the explorer — a paginated
+table (50 rows) by default, plus a grid view and search, sort, store, and
+stock/price/priority/year/tag filters.
 
-The front page covers a rolling 12-month window by default; archive, store, and
-tag pages always cover full history. Runs of consecutive items from one store can
-collapse behind `<details>`, but the default is off: every run renders expanded.
-At 1,580 items the longest run in the dataset is 8, so folding hides content
-without buying much.
+The front page's server-rendered stream covers a rolling 12-month window by
+default; the explorer always has the full set, so its year filter reaches every
+item. Items tagged `wishlist:featured` render in their own block above the
+stream on the server-rendered view and are removed from it, so nothing appears
+twice.
 
-`/stores/` lists every store by item count, descending. `/tags/` lists every tag
-meeting the page threshold. The archive pages use the same day-grouped rendering
-as the front page. No JavaScript is emitted.
+Per-store pages (`/store/<host>/`), per-tag pages (`/tag/<name>/`), the tags
+index (`/tags/`), and archive pages (`/archive/<year>/…`) were retired: nothing
+in the site navigation reached them, and the explorer's filters re-express all
+of them client-side over the full item set. Store and year grouping still drive
+the explorer's columns and filters, and store collections still reach
+`manifest.json`. Those URLs are no longer published.
 
 ## Configuration
 
@@ -97,8 +99,8 @@ and single or double quotes around values are accepted. `.env` is gitignored.
 | `--no-lint` | `false` | Suppress the lint report |
 | `--index-months` | `12` | Front page reach in months; `0` shows everything |
 | `--pinned-tag` | `wishlist:featured` | Items with this tag float above the stream |
-| `--tag-page-threshold` | `3` | Minimum items for a tag page; `0` builds every tag |
-| `--exclude-tags` | `wishlist,amazon,imported:*` | Tags omitted from the tag index; trailing `:*` matches a prefix |
+| `--tag-page-threshold` | `3` | No-op since tag pages were retired; accepted and ignored |
+| `--exclude-tags` | `wishlist,amazon,imported:*` | No-op since the tag index was retired; accepted and ignored |
 | `--collapse-threshold` | `0` | Fold same-store runs of this length behind `<details>`; `0` keeps all expanded |
 
 ## Option precedence

@@ -82,7 +82,7 @@ func TestBuildRunsCollapsesAtThreshold(t *testing.T) {
 				items = append(items, streamItem(
 					string(rune('a'+i)), key, base.Add(time.Duration(-i)*time.Minute)))
 			}
-			runs := buildRuns(items, nil, "/", 3)
+			runs := buildRuns(items, "/", 3)
 			if len(runs) != len(tt.wantCount) {
 				t.Fatalf("runs = %d, want %d", len(runs), len(tt.wantCount))
 			}
@@ -109,7 +109,7 @@ func TestBuildDaysKeepsRunsInsideTheirDay(t *testing.T) {
 		streamItem("c", "one.example", base.Add(-48*time.Hour)),
 	}
 
-	days := buildDays(items, nil, "/", 3)
+	days := buildDays(items, "/", 3)
 	if len(days) != 3 {
 		t.Fatalf("days = %d, want 3", len(days))
 	}
@@ -126,7 +126,7 @@ func TestBuildDaysSkipsEmptyDays(t *testing.T) {
 		streamItem("b", "one.example", time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)),
 	}
 
-	days := buildDays(items, nil, "/", 3)
+	days := buildDays(items, "/", 3)
 	if len(days) != 2 {
 		t.Fatalf("days = %d, want 2", len(days))
 	}
@@ -165,46 +165,6 @@ func TestDateRangeLabel(t *testing.T) {
 	}
 }
 
-func TestBuildArchivesGroupsNewestFirst(t *testing.T) {
-	items := []model.Item{
-		streamItem("a", "one.example", time.Date(2025, 12, 31, 10, 0, 0, 0, time.UTC)),
-		streamItem("b", "one.example", time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)),
-		streamItem("c", "one.example", time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)),
-	}
-
-	archives := buildArchives(items)
-	if len(archives) != 2 {
-		t.Fatalf("years = %d, want 2", len(archives))
-	}
-	if archives[0].Year != 2026 || archives[1].Year != 2025 {
-		t.Fatalf("year order = %d, %d", archives[0].Year, archives[1].Year)
-	}
-	if len(archives[0].Months) != 2 {
-		t.Fatalf("2026 months = %d, want 2", len(archives[0].Months))
-	}
-	if archives[0].Months[0].Month != time.November || archives[0].Months[1].Month != time.September {
-		t.Fatalf("month order = %v, %v", archives[0].Months[0].Month, archives[0].Months[1].Month)
-	}
-	if len(archives[0].Months[0].Items) != 1 {
-		t.Fatalf("November items = %d, want 1", len(archives[0].Months[0].Items))
-	}
-}
-
-func TestBuildStoreLinksOrdersByCountThenLabel(t *testing.T) {
-	stores := []model.Store{
-		{Key: "c.example", Label: "C", Path: "/store/c.example/", ItemIDs: []string{"1"}},
-		{Key: "a.example", Label: "A", Path: "/store/a.example/", ItemIDs: []string{"1"}},
-		{Key: "big.example", Label: "Big", Path: "/store/big.example/", ItemIDs: []string{"1", "2", "3"}},
-	}
-
-	links := buildStoreLinks(stores, "/")
-	want := []string{"Big", "A", "C"}
-	for i, label := range want {
-		if links[i].Label != label {
-			t.Fatalf("link[%d] = %q, want %q", i, links[i].Label, label)
-		}
-	}
-	if links[0].CountLabel != "3 items" {
-		t.Fatalf("first link = %#v", links[0])
-	}
-}
+// TestBuildArchivesGroupsNewestFirst and
+// TestBuildStoreLinksOrdersByCountThenLabel were removed with the archive and
+// stores-index emitters in issue #25.

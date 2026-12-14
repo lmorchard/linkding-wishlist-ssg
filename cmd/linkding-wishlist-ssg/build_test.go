@@ -141,19 +141,30 @@ func TestBuildAgainstFixtures(t *testing.T) {
 		"index.html",
 		"manifest.json",
 		"assets/style.css",
-		"store/sevensisterspdx.com/index.html",
-		"stores/index.html",
-		"archive/2026/index.html",
-		"archive/2026/11/index.html",
-		"archive/2026/09/index.html",
-		"store/bookshop.org/index.html",
-		"store/example.com/index.html",
-		"store/unknown/index.html",
 		"facet/book/index.html",
 		"facet/kitchen/index.html",
 	} {
 		if _, err := os.Stat(filepath.Join(outDir, filepath.FromSlash(name))); err != nil {
 			t.Fatalf("missing %s: %v", name, err)
+		}
+	}
+
+	// The legacy store, tag, and archive page tree is no longer published
+	// (issue #25). Assert the absence, so a reintroduction fails here too.
+	for _, name := range []string{
+		"stores/index.html",
+		"store/sevensisterspdx.com/index.html",
+		"store/bookshop.org/index.html",
+		"store/example.com/index.html",
+		"store/unknown/index.html",
+		"tags/index.html",
+		"tag/wishlist/index.html",
+		"archive/2026/index.html",
+		"archive/2026/11/index.html",
+		"archive/2026/09/index.html",
+	} {
+		if _, err := os.Stat(filepath.Join(outDir, filepath.FromSlash(name))); !os.IsNotExist(err) {
+			t.Fatalf("legacy page %s was published: %v", name, err)
 		}
 	}
 
@@ -190,28 +201,6 @@ func TestBuildAgainstFixtures(t *testing.T) {
 	onAttribute := regexp.MustCompile(`(?i)\son[a-z]+\s*=`)
 	if onAttribute.MatchString(index) {
 		t.Fatal("index contains an inline event handler")
-	}
-
-	november := string(readFile(t, filepath.Join(outDir, "archive/2026/11/index.html")))
-	if !strings.Contains(november, "Sardine Head Salt Bowl") {
-		t.Fatalf("November archive missing November item:\n%s", november)
-	}
-	if strings.Contains(november, "Broken URL") {
-		t.Fatalf("November archive contains a September item:\n%s", november)
-	}
-
-	stores := string(readFile(t, filepath.Join(outDir, "stores/index.html")))
-	exampleStore := strings.Index(stores, "example.com")
-	bookshopStore := strings.Index(stores, "bookshop.org")
-	sevenSisters := strings.Index(stores, "Seven Sisters")
-	if exampleStore < 0 || bookshopStore < 0 || sevenSisters < 0 {
-		t.Fatalf("stores page missing stores:\n%s", stores)
-	}
-	if !(exampleStore < bookshopStore && bookshopStore < sevenSisters) {
-		t.Fatalf("stores page order wrong:\n%s", stores)
-	}
-	if !strings.Contains(stores, "3 items") {
-		t.Fatalf("stores page missing counts:\n%s", stores)
 	}
 
 	manifestBytes, err := os.ReadFile(filepath.Join(outDir, "manifest.json"))
@@ -682,7 +671,7 @@ func TestBuildWipesStaleOutput(t *testing.T) {
 	}
 }
 
-func TestGoldenManifestAndStorePage(t *testing.T) {
+func TestGoldenManifestAndIndexPage(t *testing.T) {
 	server, _ := startFixtureServer(t)
 	app, _, stderr := newTestApp(server.URL)
 	outDir := filepath.Join(t.TempDir(), "site")
@@ -693,9 +682,6 @@ func TestGoldenManifestAndStorePage(t *testing.T) {
 
 	compareGolden(t, filepath.Join(outDir, "manifest.json"), "../../testdata/golden/manifest.json")
 	compareGolden(t, filepath.Join(outDir, "index.html"), "../../testdata/golden/index.html")
-	compareGolden(t,
-		filepath.Join(outDir, "store/sevensisterspdx.com/index.html"),
-		"../../testdata/golden/store-sevensisterspdx.com.html")
 }
 
 func compareGolden(t *testing.T, gotPath, goldenPath string) {
@@ -968,12 +954,13 @@ func TestBuildSiteTitleConfigurable(t *testing.T) {
 		t.Fatalf("index missing custom site title:\n%s", indexStr)
 	}
 
-	// Sub-page title format
-	storePage, err := os.ReadFile(filepath.Join(outDir, "store/sevensisterspdx.com/index.html"))
+	// The title propagates to the facet pages, which are generated from the
+	// same site title even though they are not linked from the header.
+	facetPage, err := os.ReadFile(filepath.Join(outDir, "facet/book/index.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(storePage), "Seven Sisters — Les&#39;s Ultimate Catalog") && !strings.Contains(string(storePage), "Seven Sisters — Les's Ultimate Catalog") {
-		t.Fatalf("store page missing formatted site title:\n%s", string(storePage))
+	if !strings.Contains(string(facetPage), "Les&#39;s Ultimate Catalog") && !strings.Contains(string(facetPage), "Les's Ultimate Catalog") {
+		t.Fatalf("facet page missing formatted site title:\n%s", string(facetPage))
 	}
 }

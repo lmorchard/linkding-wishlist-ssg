@@ -162,7 +162,7 @@ Tags carry three unrelated meanings, and the site must not conflate them:
 |---|---|---|
 | **Selector** | `wishlist` | fetched with, never indexed |
 | **Provenance** | `amazon`, `imported:amazon`, `imported:pinboard` | `--exclude-tags` |
-| **Topic** | `gaming`, `clothing`, `hardware` | appears in the tag index |
+| **Topic** | `gaming`, `clothing`, `hardware` | appears as an explorer tag filter |
 | **Presentation** | `wishlist:featured` | `--pinned-tag` |
 
 The distinction is **configuration, not name shape.** Nothing requires a prefix;
@@ -170,19 +170,26 @@ the defaults simply exclude the known selector and provenance tags. An entry
 ending in `:*` matches a prefix, so `imported:*` covers every import source
 without listing them.
 
-A tag page for `wishlist` would be the front page under another heading, and a
-page for `amazon` would be a provenance query posing as a topic. Both are noise;
-both are excluded by default.
+A page for a `wishlist` tag would be the front page under another heading, and a
+page for `amazon` would be a provenance query posing as a topic. The exclusion
+list applied to the retired tag index; the explorer's tag chips carry the same
+exclusions client-side.
 
-#### 4.2.3 Tag page threshold
+### 4.2.3 Tag pages were retired (2026-12-13)
 
-One- and two-item pages read worse than no page at all. The default threshold is
-**3 items**, configurable via `--tag-page-threshold`, with `0` meaning "build a
-page for every tag".
+Tags still select, group, and label. What they no longer do is build a page per
+tag. The site became a client-rendered data explorer (see §8.1), and the
+explorer's tag chips filter the full item set in one page — a per-tag page is
+the same query rendered by the server, reached by nothing in the navigation.
 
-The threshold applies to page *creation*, not to the tags shown on items. An item
-tagged with a two-item topic still displays that tag; there is simply no page
-behind it yet. As the wishlist grows, pages appear on their own.
+The threshold rule below described that retired tree and is kept only as the
+record of why it existed.
+
+One- and two-item pages read worse than no page at all. The default threshold
+was **3 items**, configurable via `--tag-page-threshold`, with `0` meaning
+"build a page for every tag". `--tag-page-threshold` and `--exclude-tags` are
+now accepted and ignored; they remain defined so an existing `.env` does not
+break a build.
 
 ### 4.3 One bookmark per want
 
@@ -357,9 +364,15 @@ Three decisions govern what the front page is, all settled against real data
 
 ### 4.8.1 A rolling window, not everything
 
-The front page shows the **last 12 months** by default (`--index-months`, `0` for
-no limit). Everything older lives in the archive, the store pages, and the tag
-pages, all of which cover full history.
+The front page's server-rendered stream shows the **last 12 months** by default
+(`--index-months`, `0` for no limit).
+
+The explorer always receives the **full** item set in `#wishlist-data`, so its
+year filter reaches every item regardless of the window. The window governs only
+what the no-JavaScript fallback renders. It used to mean "everything older lives
+in the archive, the store pages, and the tag pages"; those pages were retired
+(§4.2.3, §5.1), so the window is a fallback-length choice now, not a boundary on
+what the site can show.
 
 **Rolling, not calendar-aligned.** A calendar year empties every January and
 refills over the following twelve months; the page would look broken once a year
@@ -412,10 +425,17 @@ anything up.
 
 ### 5.1 Mechanism
 
-Group by the hostname of the bookmark URL. Emit a collection page per host
-(`/store/<host>/`). Recomputed on every build.
+Group by the hostname of the bookmark URL. Recomputed on every build.
 
 No tag, no prefix convention, no stored directory.
+
+**Store pages were retired (2026-12-13).** Clustering itself is load-bearing and
+stays: the store key and label are the explorer's store column and its store
+filter, and the `stores` array is a documented part of `manifest.json` (§8.2).
+What was removed is the emitted page per host. Nothing in the site navigation
+reached `/store/<host>/`, and the explorer's store filter expresses the same
+query over the full item set. A card's store label now links to the front page
+rather than to a page that no longer exists.
 
 ### 5.2 Host is a good default key, but a bad identity
 
@@ -469,9 +489,9 @@ want, rendered as one card with multiple purchase options.
 
 ### 5.6 Empty collections
 
-When the last item at a shop is archived or retagged, its collection page
-disappears. That is acceptable: let it go quietly, and let the lint pass (§7)
-mention it.
+When the last item at a shop is archived or retagged, its label stops appearing
+in the explorer's store filter. That is acceptable: let it go quietly, and let
+the lint pass (§7) mention it.
 
 Do not emit a stub "nothing here right now" page. On a personal site, that is
 clutter in someone's bookmarks.
@@ -624,14 +644,26 @@ utility, reviewed on its own terms.
 
 ### 8.1 Site
 
-- An index of all items.
-- One page per store collection (§5).
-- Facet-based groupings as they emerge from tier 1 tags.
+- A single index page carrying the full item set.
+- Facet pages for each `wishlist:<name>` tag family.
+- `assets/style.css` and `assets/wishlist.js`.
 
-Layout is a card per item: image if available, title, store label, price if
-known. Items with no image and no price are still complete cards.
+The index is a **client-rendered data explorer.** The build embeds every item as
+a JSON block in the page, and `assets/wishlist.js` renders a paginated table by
+default, with a grid view and search, sort, store, and stock/price/priority/year/tag
+filters. The server also renders the item cards into the same container as a
+no-JavaScript fallback; the script replaces that content on load. This is what
+`--index-months` and `--pinned-tag` shape — the fallback's reach and its pinned
+block. The explorer's filters always see the full item set.
 
-No client-side search.
+Per-store pages, per-tag pages, the tags index, and archive year/month pages were
+**retired on 2026-12-13** (issues #25). Nothing in the site navigation reached
+them, none of them ran the explorer, and the explorer's filters re-express every
+one of them client-side. Their URLs are no longer published; store and year
+grouping survive as explorer columns and filters and as `manifest.json`
+collections (§8.2). The card fallback renders each item with image if available,
+title, store label, and price if known; items with no image and no price are
+still complete cards.
 
 ### 8.2 JSON manifest
 
@@ -700,3 +732,7 @@ Out of scope for v1. Not to be stubbed, not to be scaffolded, not to be
 | 2026-11-21 | Rendering fails open; lint suggests but never suppresses |
 | 2026-11-21 | Lint reports to stdout, never to a file; lint never writes to Linkding |
 | 2026-11-24 | Optional `.env` credential file; process environment wins |
+| 2026-12-13 | Store pages, tag pages, tags index, and archive pages retired; the explorer's filters cover the same views client-side (#25) |
+| 2026-12-13 | Store clustering kept — store key/label drive the explorer's store column and manifest; only the pages go (#25) |
+| 2026-12-13 | Server-rendered cards kept on `/` only, as the no-JavaScript fallback; their store links point to `/` rather than a deleted page (#25) |
+| 2026-12-13 | No redirect rule for the retired URLs; nothing in navigation ever reached them, and outpost-publish has no redirect mechanism (#25) |
