@@ -71,8 +71,6 @@ func TestSiteRendersPages(t *testing.T) {
 
 	for _, name := range []string{
 		"index.html",
-		"store/sevensisterspdx.com/index.html",
-		"store/bookshop.org/index.html",
 		"facet/book/index.html",
 		"assets/style.css",
 	} {
@@ -88,7 +86,6 @@ func TestSiteRendersPages(t *testing.T) {
 		"Archived Want",
 		"USD 42.00",
 		"small, green",
-		"/store/sevensisterspdx.com/",
 		"/facet/book/",
 	} {
 		if !strings.Contains(index, want) {
@@ -97,11 +94,6 @@ func TestSiteRendersPages(t *testing.T) {
 	}
 	if strings.Contains(index, "USD 0") {
 		t.Fatalf("index rendered a placeholder price:\n%s", index)
-	}
-
-	store := string(files["store/bookshop.org/index.html"])
-	if !strings.Contains(store, "bookshop.org") || !strings.Contains(store, "the-book") {
-		t.Fatalf("store page missing expected content:\n%s", store)
 	}
 
 	facet := string(files["facet/book/index.html"])
@@ -128,6 +120,24 @@ func TestSiteRendersPages(t *testing.T) {
 	}
 }
 
+// TestSitePublishesNoLegacyPageTree pins the issue #25 removal. The site is the
+// front page, its facet pages, and assets; a store, tag, or archive page coming
+// back would be a regression, not a feature.
+func TestSitePublishesNoLegacyPageTree(t *testing.T) {
+	files, err := Site(testDataset(), Options{BaseURL: "/", Tag: "wishlist"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name := range files {
+		for _, prefix := range []string{"store/", "stores/", "tag/", "tags/", "archive/"} {
+			if strings.HasPrefix(name, prefix) {
+				t.Fatalf("legacy page tree is being published again: %s", name)
+			}
+		}
+	}
+}
+
 func TestSiteAppliesBaseURL(t *testing.T) {
 	files, err := Site(testDataset(), Options{BaseURL: "https://wishlist.example.com/", Tag: "wishlist"})
 	if err != nil {
@@ -136,7 +146,7 @@ func TestSiteAppliesBaseURL(t *testing.T) {
 	index := string(files["index.html"])
 	for _, want := range []string{
 		`href="https://wishlist.example.com/assets/style.css"`,
-		`href="https://wishlist.example.com/store/sevensisterspdx.com/"`,
+		`href="https://wishlist.example.com/"`,
 	} {
 		if !strings.Contains(index, want) {
 			t.Fatalf("index missing %q:\n%s", want, index)
@@ -144,14 +154,20 @@ func TestSiteAppliesBaseURL(t *testing.T) {
 	}
 }
 
+// TestCardOmitsMissingPrice pins the "absence renders as absence" rule
+// (IMPLEMENTATION §8.3): an item with no price gets no price element at all.
 func TestCardOmitsMissingPrice(t *testing.T) {
-	files, err := Site(testDataset(), Options{BaseURL: "/", Tag: "wishlist"})
-	if err != nil {
-		t.Fatal(err)
+	base := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
+	// Two items, neither carrying an override price: one priced item elsewhere
+	// in the fixture set would legitimately render a card-price element.
+	items := []model.Item{
+		siteItem("a", "one.example", "Unpriced One", base),
+		siteItem("b", "two.example", "Unpriced Two", base.Add(time.Minute)),
 	}
-	store := string(files["store/bookshop.org/index.html"])
-	if strings.Contains(store, "card-price") {
-		t.Fatalf("store page rendered a price element without price data:\n%s", store)
+
+	index := string(renderSite(t, items)["index.html"])
+	if strings.Contains(index, "card-price") {
+		t.Fatalf("index rendered a price element without price data:\n%s", index)
 	}
 }
 
@@ -286,74 +302,6 @@ func TestSiteGroupsByDayNewestFirst(t *testing.T) {
 	}
 }
 
-func TestSiteRendersStoreIndex(t *testing.T) {
-	base := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
-	items := []model.Item{
-		siteItem("a", "small.example", "Small One", base),
-		siteItem("b", "big.example", "Big One", base.Add(time.Minute)),
-		siteItem("c", "big.example", "Big Two", base.Add(2*time.Minute)),
-		siteItem("d", "big.example", "Big Three", base.Add(3*time.Minute)),
-	}
-
-	files := renderSite(t, items)
-	page, ok := files["stores/index.html"]
-	if !ok {
-		t.Fatalf("missing stores/index.html; have %v", keys(files))
-	}
-	stores := string(page)
-	big := strings.Index(stores, "big.example")
-	small := strings.Index(stores, "small.example")
-	if big < 0 || small < 0 {
-		t.Fatalf("store links missing:\n%s", stores)
-	}
-	if big > small {
-		t.Fatalf("stores not ordered by count:\n%s", stores)
-	}
-	if !strings.Contains(stores, "3 items") || !strings.Contains(stores, "1 item") {
-		t.Fatalf("store counts missing:\n%s", stores)
-	}
-	if !strings.Contains(stores, `href="/store/big.example/"`) {
-		t.Fatalf("store link missing:\n%s", stores)
-	}
-}
-
-func TestSiteRendersArchivePages(t *testing.T) {
-	items := []model.Item{
-		siteItem("a", "one.example", "November Item", time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)),
-		siteItem("b", "one.example", "September Item", time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)),
-		siteItem("c", "one.example", "December Item", time.Date(2025, 12, 31, 10, 0, 0, 0, time.UTC)),
-	}
-
-	files := renderSite(t, items)
-	for _, name := range []string{
-		"archive/2026/index.html",
-		"archive/2026/11/index.html",
-		"archive/2026/09/index.html",
-		"archive/2025/index.html",
-		"archive/2025/12/index.html",
-	} {
-		if _, ok := files[name]; !ok {
-			t.Fatalf("missing %s; have %v", name, keys(files))
-		}
-	}
-
-	november := string(files["archive/2026/11/index.html"])
-	if !strings.Contains(november, "November Item") || strings.Contains(november, "September Item") {
-		t.Fatalf("November archive has wrong items:\n%s", november)
-	}
-	if !strings.Contains(november, "November 24, 2026") {
-		t.Fatalf("November archive is not day-grouped:\n%s", november)
-	}
-
-	year := string(files["archive/2026/index.html"])
-	if !strings.Contains(year, "November Item") || !strings.Contains(year, "September Item") {
-		t.Fatalf("year archive missing items:\n%s", year)
-	}
-	if !strings.Contains(year, `href="/archive/2026/11/"`) {
-		t.Fatalf("year archive missing month link:\n%s", year)
-	}
-}
-
 func TestSiteEmitsNoInlineEventHandlers(t *testing.T) {
 	items := []model.Item{
 		siteItem("a", "one.example", "One", time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)),
@@ -415,7 +363,7 @@ func TestBuildItemsJSONFormat(t *testing.T) {
 		},
 	}
 
-	rawJSON := buildItemsJSON(items, map[string]string{"example.com": "/store/example.com/"}, "/")
+	rawJSON := buildItemsJSON(items, "/")
 	var parsed []itemJSONView
 	if err := json.Unmarshal([]byte(rawJSON), &parsed); err != nil {
 		t.Fatalf("unmarshaling buildItemsJSON output: %v", err)

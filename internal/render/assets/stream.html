@@ -5,7 +5,7 @@
 {{end}}{{end}}
 
 {{define "run"}}<details class="run"{{if not .Collapsed}} open{{end}}>
-<summary><a class="run-store" href="{{.StoreHref}}">{{.StoreLabel}}</a> <span class="run-count">{{.CountLabel}}</span> <span class="run-range">{{.RangeLabel}}</span></summary>
+<summary><span class="run-store">{{.StoreLabel}}</span> <span class="run-count">{{.CountLabel}}</span> <span class="run-range">{{.RangeLabel}}</span></summary>
 <div class="cards">
 {{range .Cards}}{{template "card" .}}
 {{end}}</div>

@@ -17,8 +17,9 @@ several rules here only make sense against the spec's §7 (resilience) and §4
 - Read bookmarks tagged `wishlist` from a Linkding instance.
 - Map each bookmark to one item; derive a stable ID and a store key per item.
 - Parse optional Tier 2 overrides from the notes.
-- Render a static site: chronological index, stores index, date archives, one
-  page per store collection, one page per facet.
+- Render a static site: a single index page carrying every item, plus facet
+  pages. *(The store index, per-store pages, tag pages, and archive pages listed
+  here in v0 were retired on 2026-12-13 — see §8.2 and SPEC §8.1.)*
 - Emit the JSON manifest (§7).
 - Run the lint pass and print its report to stdout.
 
@@ -352,26 +353,25 @@ descending, tie-break by `id` ascending. They ignore `priority`.
 
 ### 8.2 Pages
 
-**Index** (`/index.html`) — every item in `added_at` descending order, grouped
-under an `<h2>` per UTC day, newest day first. Days with no items are skipped.
-Within a day, consecutive items from the same store form runs: a run of 1–2
-items renders as cards inside `<details open>`, and a run of 3 or more renders
-as one collapsed `<details>` row showing the store label, item count, and date
-range. The threshold is the single constant `render.CollapseThreshold`. Runs
-never cross a day boundary. No JavaScript is emitted; `<details>`/`<summary>`
-provide the expand control.
-
-**Stores index** (`/stores/index.html`) — every store with its label, item
-count, and link, ordered by item count descending, then label.
-
-**Archive pages** (`/archive/<year>/index.html`, `/archive/<year>/<month>/index.html`)
-— every year and month containing items, newest first, using the same
-day-grouped, run-collapsed rendering as the index.
-
-**Store page** (`/store/<key>/index.html`) — cards for that store, the store label
-as the heading.
+**Index** (`/index.html`) — the whole site. It carries the full item set in a
+`#wishlist-data` JSON block; `assets/wishlist.js` renders that into the
+`#wishlist-app` container as the paginated data explorer. The server also
+renders the item cards into the same container as a no-JavaScript fallback: every
+item in `added_at` descending order, grouped under an `<h2>` per UTC day, newest
+day first. Days with no items are skipped. Within a day, consecutive items from
+the same store form runs, rendered inside `<details open>`. `--index-months` and
+`--pinned-tag` shape this fallback only; the explorer's filters always see the
+full set.
 
 **Facet page** (`/facet/<name>/index.html`) — cards for that facet.
+
+**Retired (2026-12-13, issue #25).** The stores index
+(`/stores/index.html`), per-store pages (`/store/<key>/index.html`), tag pages
+(`/tag/<name>/index.html`), the tags index (`/tags/index.html`), and archive
+pages (`/archive/<year>/…`) are no longer emitted. Nothing in the site
+navigation reached them, and the explorer's store and year filters express the
+same views over the full item set. Store and facet collections still appear in
+`manifest.json`.
 
 ### 8.3 The card
 
@@ -442,7 +442,7 @@ The build is done when all of the following pass.
 1. With `LINKDING_URL` pointing at an unreachable host, the build exits 1 with a
    clear message and writes no partial output.
 2. Against the fixture set in `testdata/`, the build exits 0 and produces
-   `index.html`, one page per store, one page per facet, and `manifest.json`.
+   `index.html`, one page per facet, and `manifest.json`.
 3. **Network isolation test:** run the build with outbound network access blocked
    except for the Linkding host. It must succeed. This proves no target-page
    fetching crept in.
@@ -454,9 +454,12 @@ The build is done when all of the following pass.
    normal item and emits one stderr warning.
 7. A bookmark with `wishlist:book:fiction` appears on `/facet/book/`, carries both
    tags in the manifest, and yields facet `book`.
-8. Two bookmarks on the same host produce one store page containing both.
-9. Two bookmarks on the same host, one carrying `store: Seven Sisters`, produce a
-   store page headed "Seven Sisters".
+8. ~~Two bookmarks on the same host produce one store page containing both.~~
+   *(Retired 2026-12-13: there is no store page. Two bookmarks on the same host
+   share a store label in the manifest and the explorer's store filter.)*
+9. ~~Two bookmarks on the same host, one carrying `store: Seven Sisters`,
+   produce a store page headed "Seven Sisters".~~ *(Retired 2026-12-13: the
+   label is honoured in the manifest and the explorer, not on a page.)*
 10. An archived bookmark is absent by default and present with
     `--include-archived`.
 11. The lint report appears on stdout and `manifest.json` contains no lint data.
@@ -474,7 +477,7 @@ The build is done when all of the following pass.
 - Table-driven unit tests for `internal/tier2`: valid block, malformed YAML,
   unknown key, wrong type, no block, two blocks (first wins).
 - Unit tests for each lint rule: fires and does not fire.
-- Golden-file tests for `manifest.json` and one store page against `testdata/`.
+- Golden-file tests for `manifest.json` and the index page against `testdata/`.
 
 ### 10.3 Fixtures
 
