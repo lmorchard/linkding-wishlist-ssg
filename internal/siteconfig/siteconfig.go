@@ -65,6 +65,18 @@ type Config struct {
 
 	// HeaderLinks are arbitrary links displayed in the site header navigation.
 	HeaderLinks []HeaderLink
+
+	// OverlayScript is the URL of an optional progressive-enhancement script
+	// loaded defer after the page's own JS. Empty means none.
+	//
+	// It exists for the gift-claim overlay (outpost-storage): a script that adds
+	// claim controls when the visitor holds a valid credential, and does nothing
+	// whatsoever otherwise. The build emits no claim state and knows nothing about
+	// it, so a deployment without an overlay script renders exactly as before.
+	//
+	// Configured rather than hardcoded so local previews and any other deployment
+	// do not reach a production service by default.
+	OverlayScript string
 }
 
 // Default returns the shipped configuration.

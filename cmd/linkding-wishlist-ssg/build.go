@@ -90,6 +90,8 @@ Flags:
   --site-title string      site header and title (default "Wishlist")
   --pages-dir string       directory containing local markdown pages (e.g. data/pages)
   --header-links string    comma-separated Label=URL pairs to display in site header
+  --overlay-script string  absolute URL of an optional progressive-enhancement script
+                           (gift-claim overlay); empty disables it
   --base-url string        prefix for absolute links (default "/")
   --include-archived       include archived bookmarks (debugging only)
   --lint-format string     lint report format: text or json (default "text")
@@ -135,6 +137,7 @@ Environment:
     --site-title           ->  LINKDING_WISHLIST_SITE_TITLE
     --pages-dir            ->  LINKDING_WISHLIST_PAGES_DIR
     --header-links         ->  LINKDING_WISHLIST_HEADER_LINKS
+    --overlay-script       ->  LINKDING_WISHLIST_OVERLAY_SCRIPT
     --base-url             ->  LINKDING_WISHLIST_BASE_URL
     --include-archived     ->  LINKDING_WISHLIST_INCLUDE_ARCHIVED
     --lint-format          ->  LINKDING_WISHLIST_LINT_FORMAT
@@ -165,6 +168,7 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 	fs.String("site-title", siteconfig.DefaultSiteTitle, "site header and title")
 	fs.String("pages-dir", "", "directory containing local markdown pages (e.g. data/pages)")
 	fs.String("header-links", "", "comma-separated Label=URL pairs to display in site header (e.g. \"About=https://example.com,Blog=https://blog.example.com\")")
+	fs.String("overlay-script", "", "absolute URL of an optional progressive-enhancement script (gift-claim overlay); empty disables it")
 	fs.String("base-url", "/", "prefix for absolute links")
 	fs.Bool("include-archived", false, "include archived bookmarks (debugging only)")
 	fs.String("lint-format", "text", "lint report format: text or json")
@@ -226,6 +230,7 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 	siteTitle := resolve.String("site-title")
 	pagesDir := resolve.String("pages-dir")
 	headerLinksFlag := resolve.String("header-links")
+	overlayScript := resolve.String("overlay-script")
 	baseURL := resolve.String("base-url")
 	includeArchived := resolve.Bool("include-archived")
 	lintFormat := resolve.String("lint-format")
@@ -269,6 +274,7 @@ func (a *application) runBuild(ctx context.Context, args []string) int {
 		CollapseThreshold: collapseThreshold,
 		ExcludedTags:      splitTags(excludedFlag),
 		HeaderLinks:       splitHeaderLinks(headerLinksFlag),
+		OverlayScript:     strings.TrimSpace(overlayScript),
 	}
 
 	linkdingURL := strings.TrimSpace(a.envValue(envFile, "LINKDING_URL"))
