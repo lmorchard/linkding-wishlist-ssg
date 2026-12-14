@@ -115,11 +115,14 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 	stream = withinWindow(stream, opts.Config.WindowStart(opts.Now))
 
 	view := pageView{
-		Title:       siteTitle,
-		SiteTitle:   siteTitle,
-		Heading:     siteTitle,
-		CSSHref:     joinBase(base, "/assets/style.css"),
-		JSHref:      joinBase(base, "/assets/wishlist.js"),
+		Title:     siteTitle,
+		SiteTitle: siteTitle,
+		Heading:   siteTitle,
+		CSSHref:   joinBase(base, "/assets/style.css"),
+		JSHref:    joinBase(base, "/assets/wishlist.js"),
+		// Absolute URL, not base-joined: the overlay lives on a different origin
+		// from the site itself.
+		OverlaySrc:  opts.Config.OverlayScript,
 		HomeHref:    joinBase(base, "/"),
 		Tag:         opts.Tag,
 		HeaderLinks: headerLinks,
@@ -190,13 +193,16 @@ func Site(dataset model.Dataset, opts Options) (map[string][]byte, error) {
 }
 
 type pageView struct {
-	Title       string
-	SiteTitle   string
-	Heading     string
-	CSSHref     string
-	HomeHref    string
-	Tag         string
-	JSHref      string
+	Title     string
+	SiteTitle string
+	Heading   string
+	CSSHref   string
+	HomeHref  string
+	Tag       string
+	JSHref    string
+	// OverlaySrc is an absolute URL to an optional progressive-enhancement
+	// script (the gift-claim overlay). Empty renders no tag.
+	OverlaySrc  string
 	HeaderLinks []linkView
 	ContentHTML template.HTML
 
